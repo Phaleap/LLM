@@ -46,3 +46,29 @@ Fine-tune only after you have an <T slug="evals">eval set</T>. Without one you c
 
 - [Hu et al., LoRA (2021)](https://arxiv.org/abs/2106.09685)
 - [Hugging Face PEFT docs](https://huggingface.co/docs/peft)
+
+## Practice
+
+<Exercise title="LoRA parameter count" level="warm-up">
+LoRA with r = 8 on a 4096×4096 matrix: how many trainable parameters?
+
+<Answer>
+2 · 4096 · 8 = 65,536, about 0.4% of the 16.8M in the full matrix.
+</Answer>
+</Exercise>
+
+<Exercise title="Pick the tool" level="core">
+For each, pick prompting, RAG or fine-tuning: (a) answer questions about this week's prices, (b) always reply in your brand's formal Khmer style, (c) return valid JSON.
+
+<Answer>
+(a) RAG: the facts change constantly. (b) Fine-tuning, if prompting with examples isn't consistent enough. (c) Structured output or JSON mode first; fine-tuning is rarely needed for this.
+</Answer>
+</Exercise>
+
+<Exercise title="Spot overfitting" level="stretch">
+After fine-tuning on 300 support examples, the model nails your test set but now answers general questions badly. What happened, and what would you try?
+
+<Answer>
+It overfit and partly forgot general skills (catastrophic forgetting). Try fewer epochs, a lower learning rate, a smaller LoRA rank, and mixing in some general instruction data. Then evaluate on both the task set and a general set.
+</Answer>
+</Exercise>

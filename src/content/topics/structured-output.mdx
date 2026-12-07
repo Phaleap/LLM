@@ -61,3 +61,29 @@ raw text ─► prompt + JSON Schema ─► constrained decoding ─► JSON str
 <Callout type="tip">
 Structured output is also how <T slug="tool-calling-and-agents">tool calling</T> works under the hood: a tool call is just JSON that matches the tool's parameter schema.
 </Callout>
+
+## Practice
+
+<Exercise title="Design the schema" level="warm-up">
+Design a schema for a receipt: vendor, date, line items (name, quantity, price), total. Which fields should be nullable?
+
+<Answer>
+Make vendor, date and total nullable, since receipts can be torn or blurry, and include `items` as an array (which can be empty). A required field with no legal way to say "unknown" pushes the model to invent a value.
+</Answer>
+</Exercise>
+
+<Exercise title="Valid but wrong" level="core">
+Output: `{"subtotal": 100, "tax": 10, "total": 120}`. It passes the schema. What check would catch the problem?
+
+<Answer>
+A business-rule check in code: `subtotal + tax === total`. Schemas validate the *shape* of the data. Arithmetic and cross-field invariants have to be checked by your code.
+</Answer>
+</Exercise>
+
+<Exercise title="Retry policy" level="stretch">
+When should a validation failure trigger a retry, and when should it fail immediately?
+
+<Answer>
+Retry, with the error message, once or twice for format slips. Fail fast or send to human review when the input itself is bad (not an invoice, unreadable). Retrying those only burns tokens, and the result may look fine but be made up.
+</Answer>
+</Exercise>

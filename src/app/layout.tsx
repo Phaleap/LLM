@@ -43,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav className="hidden items-center gap-5 text-sm text-muted sm:flex">
               <Link href="/roadmap" className="hover:text-fg">Roadmap</Link>
               <Link href="/tracks" className="hover:text-fg">Tracks</Link>
+              <Link href="/practice" className="hover:text-fg">Practice</Link>
               <Link href="/glossary" className="hover:text-fg">Glossary</Link>
             </nav>
             <div className="ml-auto">

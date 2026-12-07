@@ -43,3 +43,29 @@ For example, $L = 32$ layers and $d = 4096$ gives about 6.4B parameters, close t
 
 - [Karpathy: Let's build GPT from scratch](https://www.youtube.com/watch?v=kCc8FmEb1nY)
 - [The Illustrated Transformer (Jay Alammar)](https://jalammar.github.io/illustrated-transformer/)
+
+## Practice
+
+<Exercise title="Parameter estimate" level="warm-up">
+Estimate the parameters of a model with L = 24 layers and d = 2048, using 12·L·d².
+
+<Answer>
+12 · 24 · 2048² ≈ 1.2B, a "1B-class" model. In BF16 that's about 2.4 GB of weights.
+</Answer>
+</Exercise>
+
+<Exercise title="Remove the residuals" level="core">
+What would happen if you trained a 48-layer transformer without residual connections?
+
+<Answer>
+Gradients would have to pass through 48 transformations in a row and would tend to vanish or explode, so training becomes unstable or very slow. Residuals give gradients a direct path through `x + f(x)`, and let each layer learn a small correction.
+</Answer>
+</Exercise>
+
+<Exercise title="Attention vs MLP" level="stretch">
+In one sentence each: what does attention do, and what does the MLP do?
+
+<Answer>
+Attention moves information *between* positions ("this pronoun refers to that noun"). The MLP transforms each position's vector on its own, and is where much of the stored knowledge seems to live.
+</Answer>
+</Exercise>

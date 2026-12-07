@@ -1,0 +1,86 @@
+## Intuition
+
+Probability goes from a known model to data ("given a fair coin, what will I see?"). **Statistics** goes the other way: from data to conclusions ("given these 50 results, is the new prompt really better?"). As an ML or AI engineer you'll do this every time you compare models, read an eval, or run an A/B test.
+
+## Describing data
+
+| Statistic | Formula / meaning | Watch out for |
+|---|---|---|
+| Mean | $\bar{x} = \frac{1}{n}\sum x_i$ | Pulled around by outliers |
+| Median | The middle value | Robust; use it for latency and prices |
+| Variance | $s^2 = \frac{1}{n-1}\sum (x_i - \bar{x})^2$ | Measured in squared units |
+| Std deviation | $s = \sqrt{s^2}$ | Typical distance from the mean |
+| Percentiles | p50, p95, p99 | p95 latency is what unhappy users experience |
+
+## Sampling error
+
+Your eval set is a *sample*. If you measure 82% accuracy on 100 examples, the true accuracy might be 75% or 89%. The **standard error** of a proportion $p$ measured on $n$ samples is:
+
+$$
+\text{SE} = \sqrt{\frac{p(1-p)}{n}}
+$$
+
+A rough **95% confidence interval** is $p \pm 1.96\,\text{SE}$. For $p = 0.82$ and $n = 100$: $\pm 7.5$ points. With $n = 1000$: $\pm 2.4$ points.
+
+<Callout type="tip">
+Before claiming "the new prompt is better: 84% vs 81%", check whether that gap is bigger than the noise. With 100 eval cases it usually isn't.
+</Callout>
+
+## Hypothesis testing, briefly
+
+1. **Null hypothesis:** "there's no real difference".
+2. Compute how likely a gap this big would be *if* the null were true. That probability is the **p-value**.
+3. A small p-value (conventionally below 0.05) is evidence of a real difference.
+
+**Permutation test:** shuffle the labels "A" and "B" many times, and see how often a random split produces a gap as big as the real one. It's simple, assumes almost nothing, and is easy to code.
+
+## Code
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+
+a = rng.random(200) < 0.81      # model A: correct / incorrect per case
+b = rng.random(200) < 0.84      # model B
+observed = b.mean() - a.mean()
+
+pooled = np.concatenate([a, b])
+gaps = []
+for _ in range(10_000):
+    rng.shuffle(pooled)
+    gaps.append(pooled[200:].mean() - pooled[:200].mean())
+p_value = (np.abs(gaps) >= abs(observed)).mean()
+```
+
+## Common mistakes
+
+- **Reporting only the mean.** Always give the spread: a standard deviation, a confidence interval, or percentiles.
+- **Testing on the data you tuned on.** The estimate becomes optimistic. See <T slug="data-splits">Data Splits</T>.
+- **Peeking repeatedly at an A/B test** and stopping as soon as it looks significant. This inflates false positives.
+- **Treating "statistically significant" as "important".** A real 0.2% gain may not be worth the cost.
+
+## Practice
+
+<Exercise title="Mean or median?" level="warm-up">
+API latencies (ms): 120, 130, 125, 118, 4,000. Which statistic describes the typical request better?
+
+<Answer>
+The median (125 ms). The single 4-second outlier pulls the mean up to about 899 ms. Also report p95 or p99, because that outlier is something users actually feel.
+</Answer>
+</Exercise>
+
+<Exercise title="Is it real?" level="core">
+Prompt A scores 78% and prompt B scores 82%, on the same 50 test cases. Roughly how big is the 95% margin of error for each?
+
+<Answer>
+SE ≈ √(0.8·0.2/50) ≈ 0.057, so the margin is about ±11 points. A 4-point gap is well within the noise, so you need more cases. A paired comparison on the same cases helps too.
+</Answer>
+</Exercise>
+
+<Exercise title="Sample size" level="stretch">
+How many eval cases do you need for a ±3 point margin (95%) around 80% accuracy?
+
+<Answer>
+1.96·√(0.16/n) = 0.03 gives n ≈ 683. To halve the margin, you need about 4× the data.
+</Answer>
+</Exercise>

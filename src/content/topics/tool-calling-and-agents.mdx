@@ -76,3 +76,29 @@ The **Model Context Protocol** standardizes how tools and data sources are expos
 <Callout type="warning">
 Text a tool returns (web pages, emails, documents) can contain instructions written by an attacker. This is **prompt injection**. Never let tool output alone authorize a sensitive action.
 </Callout>
+
+## Practice
+
+<Exercise title="Write a tool description" level="warm-up">
+Write the description for a `refundOrder` tool. What must it make clear?
+
+<Answer>
+What it does, when to use it (and when *not* to), what each parameter means, and that it's irreversible. For example: "Refunds a paid order in full. Only call after the user has explicitly confirmed. Cannot be undone."
+</Answer>
+</Exercise>
+
+<Exercise title="Workflow or agent?" level="core">
+Monthly report: fetch sales → compute totals → write a summary → email it. Agent or workflow?
+
+<Answer>
+Workflow: the steps are fixed and known in advance. Call the LLM only for the summary step. That's cheaper, faster and testable.
+</Answer>
+</Exercise>
+
+<Exercise title="Stop the loop" level="stretch">
+An agent keeps calling `search` with the same query. What safeguards would you add?
+
+<Answer>
+A step limit, detection of repeated identical calls, a token or cost budget, and better tool results (for example "no results; try different keywords"). Log every step so you can see why it got stuck.
+</Answer>
+</Exercise>

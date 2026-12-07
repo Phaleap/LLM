@@ -50,3 +50,29 @@ Without subtracting the max, `Math.exp(1000)` overflows to `Infinity` and the re
 
 - **Reading softmax outputs as calibrated confidence.** A probability of 0.95 does not mean the model is right 95% of the time.
 - **Setting temperature 0 and expecting fully identical outputs.** It gets much closer, but batching and floating-point effects can still change the result between runs.
+
+## Practice
+
+<Exercise title="Softmax by hand" level="warm-up">
+What is softmax of `[0, 0, 0]`? Of `[0, 0, 10]`?
+
+<Answer>
+`[1/3, 1/3, 1/3]`: equal scores give equal probabilities. `[≈0.00005, ≈0.00005, ≈0.9999]`: a gap of 10 in logits is a factor of e¹⁰ ≈ 22,000 in probability.
+</Answer>
+</Exercise>
+
+<Exercise title="Shift invariance" level="core">
+Why does `softmax(z) == softmax(z - max(z))`? Why do we want to compute the second one?
+
+<Answer>
+Subtracting a constant c multiplies every term, top and bottom, by e^(−c), and those factors cancel. The second form keeps every exponent at or below 0, so `exp` can't overflow.
+</Answer>
+</Exercise>
+
+<Exercise title="Temperature for the job" level="stretch">
+Pick a temperature for (a) extracting an invoice total, (b) brainstorming 20 product names, (c) a customer-support reply. Explain each choice.
+
+<Answer>
+(a) About 0: you want the single most likely answer and repeatable results. (b) About 1.0–1.2: you want variety. (c) About 0.3–0.7: natural wording, but you don't want it to invent facts.
+</Answer>
+</Exercise>

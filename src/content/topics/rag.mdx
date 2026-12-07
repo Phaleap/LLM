@@ -69,3 +69,29 @@ Most "the LLM hallucinated" bugs in RAG are really **retrieval bugs**: the right
 - **No "I don't know" path**, so the model fills the gaps from memory.
 - **Mixing tenants in one index without filters**, which leaks one customer's data to another.
 - **Forgetting re-ingestion** when documents change or are deleted.
+
+## Practice
+
+<Exercise title="Draw the pipeline" level="warm-up">
+List the steps of ingestion and querying. Which run per request?
+
+<Answer>
+Ingestion: clean, chunk, embed, store. Query: embed the question, search, (rerank), build the prompt, generate. Only the query steps run per request. Ingestion runs when documents change.
+</Answer>
+</Exercise>
+
+<Exercise title="Debug a wrong answer" level="core">
+The bot answers a policy question wrongly. How do you tell whether it's a retrieval or a generation problem?
+
+<Answer>
+Log the retrieved chunks. If the right chunk isn't among them, it's a retrieval problem (chunking, embeddings, top-k, filters). If it is there but the answer is still wrong, it's a generation problem (prompt, model, or too much noise in the context).
+</Answer>
+</Exercise>
+
+<Exercise title="Multi-tenant safety" level="stretch">
+Two Sousdey clients share one vector table. How do you make sure client A never sees client B's documents?
+
+<Answer>
+Store a `tenant_id` on every chunk and *always* filter on it in the SQL `WHERE` clause, taking it from the authenticated session and never from the prompt. Add row-level security, and write a test that tries to read across tenants.
+</Answer>
+</Exercise>

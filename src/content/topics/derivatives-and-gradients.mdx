@@ -1,0 +1,78 @@
+## Intuition
+
+A **derivative** answers: if I nudge the input a tiny bit, how much does the output change? For $f(x) = x^2$ at $x = 3$, nudging $x$ by $0.001$ changes $f$ by about $0.006$, so the slope is $6$.
+
+ML models have millions of inputs (the weights), so we need the slope with respect to *each* of them. Collected into one vector, those slopes are the **gradient**. It points in the direction where the loss rises fastest. Training goes the opposite way.
+
+## The math
+
+$$
+f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}
+$$
+
+For a function of many variables, a **partial derivative** $\frac{\partial f}{\partial x_i}$ varies one input while holding the others fixed. The gradient stacks all of them:
+
+$$
+\nabla f(\mathbf{x}) = \left[\frac{\partial f}{\partial x_1}, \dots, \frac{\partial f}{\partial x_n}\right]
+$$
+
+Rules you'll use constantly:
+
+| Function | Derivative |
+|---|---|
+| $x^n$ | $n x^{n-1}$ |
+| $e^x$ | $e^x$ |
+| $\ln x$ | $1/x$ |
+| $\sigma(x) = \frac{1}{1+e^{-x}}$ | $\sigma(x)(1-\sigma(x))$ |
+| $\text{ReLU}(x) = \max(0, x)$ | $1$ if $x \gt 0$, else $0$ |
+| $\mathbf{w} \cdot \mathbf{x}$ (w.r.t. $\mathbf{w}$) | $\mathbf{x}$ |
+
+## Code: numerical gradient
+
+You can always *estimate* a gradient by nudging each input. This is too slow for training, but it's perfect for **checking** analytic gradients:
+
+```python
+import numpy as np
+
+def numerical_grad(f, x, h=1e-5):
+    g = np.zeros_like(x)
+    for i in range(len(x)):
+        e = np.zeros_like(x); e[i] = h
+        g[i] = (f(x + e) - f(x - e)) / (2 * h)   # central difference: more accurate
+    return g
+
+f = lambda x: x[0]**2 + 3 * x[0] * x[1]
+numerical_grad(f, np.array([1.0, 2.0]))   # ≈ [8, 3]  (2x + 3y, 3x)
+```
+
+## Common mistakes
+
+- **Using a step size that's too big or too small.** A big $h$ gives a rough approximation. A tiny $h$ (like `1e-12`) is ruined by floating-point rounding. Around `1e-5` with central differences works well.
+- **Forgetting that the gradient is *local*.** It describes a tiny neighborhood, which is why training takes many small steps instead of one big jump.
+- **Mixing up the gradient and the update.** The gradient points *uphill*. Gradient descent subtracts it.
+
+## Practice
+
+<Exercise title="By hand" level="warm-up">
+Find the gradient of $f(x, y) = 3x^2 + 2xy + y^3$ at $(1, 2)$.
+
+<Answer>
+$\partial f/\partial x = 6x + 2y = 10$ and $\partial f/\partial y = 2x + 3y^2 = 14$. So $\nabla f(1,2) = [10, 14]$.
+</Answer>
+</Exercise>
+
+<Exercise title="Gradient of a loss" level="core">
+For one data point, the loss is $L(w) = (w x - y)^2$. What is $dL/dw$? Which way does it push $w$ if the prediction is too high?
+
+<Answer>
+$dL/dw = 2(wx - y)x$. If the prediction $wx$ is too high (and $x \gt 0$), the gradient is positive, so gradient descent *decreases* $w$, which lowers the prediction.
+</Answer>
+</Exercise>
+
+<Exercise title="Why check gradients?" level="stretch">
+Your hand-written backprop gives `[0.51, -1.20]` and the numerical gradient gives `[0.51, 1.20]`. What's likely wrong?
+
+<Answer>
+A sign error in the second parameter's derivative. The size is right, but the direction is flipped, so training would push that weight the wrong way. Gradient checks catch exactly this kind of silent bug.
+</Answer>
+</Exercise>

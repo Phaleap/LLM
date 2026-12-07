@@ -24,6 +24,20 @@ export type Topic = {
 
 export const isPlanned = (t: Topic) => t.status === "planned";
 
+/** Compact constructor for written topics: same argument order as planned ones, plus minutes. */
+function w(
+  track: TrackId,
+  slug: string,
+  title: string,
+  level: Level,
+  summary: string,
+  prereqs: string[],
+  tags: string[],
+  minutes: number,
+): Topic {
+  return { slug, title, track, level, summary, prereqs, tags, minutes };
+}
+
 const writtenTopics: Topic[] = [
   // ── Foundations ────────────────────────────────────────────────
   {
@@ -46,6 +60,16 @@ const writtenTopics: Topic[] = [
     tags: ["probability", "math"],
     minutes: 10,
   },
+
+  w("foundations", "python-for-ml", "Python, NumPy & pandas", "beginner", "The Python data stack: arrays, vectorized math, and dataframes.", [], ["python", "numpy", "pandas"], 12),
+  w("foundations", "matrices", "Matrices & Matrix Multiplication", "beginner", "Matrices as transformations, and why every neural network layer is a matrix multiply.", ["vectors-and-dot-products"], ["linear algebra"], 10),
+  w("foundations", "eigen-and-svd", "Eigenvectors & SVD", "intermediate", "Decomposing a matrix into directions and strengths: the math behind PCA and LoRA.", ["matrices"], ["linear algebra", "svd"], 12),
+  w("foundations", "derivatives-and-gradients", "Derivatives & Gradients", "beginner", "Rates of change, partial derivatives, and the gradient as the direction of steepest ascent.", [], ["calculus"], 10),
+  w("foundations", "chain-rule", "The Chain Rule", "beginner", "Differentiating nested functions: the single idea that makes backpropagation work.", ["derivatives-and-gradients"], ["calculus"], 10),
+  w("foundations", "gradient-descent", "Gradient Descent", "beginner", "Minimizing a loss by repeatedly stepping downhill, and how the learning rate changes everything.", ["derivatives-and-gradients"], ["optimization", "learning rate"], 12),
+  w("foundations", "probability-basics", "Probability Basics", "beginner", "Random variables, distributions, conditional probability and Bayes' rule.", [], ["probability", "bayes"], 12),
+  w("foundations", "statistics-basics", "Statistics: Mean, Variance, Sampling", "beginner", "Describing data, sampling error, confidence intervals and hypothesis tests.", ["probability-basics"], ["statistics"], 12),
+  w("foundations", "information-theory", "Entropy, Cross-Entropy & KL", "intermediate", "Measuring surprise and the distance between distributions: where ML loss functions come from.", ["probability-basics"], ["entropy", "kl divergence"], 12),
 
   // ── LLMs ───────────────────────────────────────────────────────
   {

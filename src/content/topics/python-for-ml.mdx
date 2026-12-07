@@ -1,0 +1,83 @@
+## Intuition
+
+Python itself is slow. A plain loop over a million numbers takes about a second. ML still runs on Python because the heavy work happens in **NumPy**, whose arrays are compact blocks of memory processed by fast C code. Code written in this style, operating on whole arrays at once instead of looping, is called **vectorized**, and it's typically 10–100× faster.
+
+On top of NumPy, **pandas** gives you labeled tables (DataFrames) for loading, cleaning and summarizing real data. Most ML projects start in pandas and end in NumPy arrays that get fed to a model.
+
+## NumPy essentials
+
+```python
+import numpy as np
+
+x = np.array([1.0, 2.0, 3.0])        # 1-D array, shape (3,)
+M = np.arange(6).reshape(2, 3)       # 2-D array, shape (2, 3)
+
+x * 2          # [2. 4. 6.]    elementwise, no loop
+x @ x          # 14.0          dot product
+M.sum(axis=0)  # [3 5 7]       collapse rows → one value per column
+M.mean(axis=1) # [1. 4.]       collapse columns → one value per row
+M[:, 1]        # [1 4]         every row, column 1
+x[x > 1.5]     # [2. 3.]       boolean mask
+```
+
+Three ideas cover most of NumPy:
+
+| Idea | What it means |
+|---|---|
+| **Shape** | `(rows, cols, …)`. Most bugs are shape bugs, so print `.shape` often. |
+| **Axis** | `axis=0` works *down* the rows (giving one result per column). `axis=1` works *across* the columns (giving one result per row). |
+| **Broadcasting** | Shapes are aligned from the right, and dimensions of size 1 are stretched. A `(2, 3)` array minus a `(3,)` array subtracts that vector from every row. |
+
+```python
+X = np.random.randn(100, 3)          # 100 samples, 3 features
+X_centered = X - X.mean(axis=0)      # (100,3) - (3,) → broadcast per row
+X_scaled = X_centered / X.std(axis=0)
+```
+
+## pandas essentials
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "city":  ["Phnom Penh", "Siem Reap", "Phnom Penh", "Battambang"],
+    "sales": [120, 80, 150, 60],
+})
+df[df.sales > 70]                          # filter rows
+df.groupby("city")["sales"].sum()          # aggregate per group
+df["sales_k"] = df.sales / 1000            # new column (vectorized)
+X = df[["sales"]].to_numpy()               # hand off to NumPy / a model
+```
+
+## Common mistakes
+
+- **Writing Python loops over arrays.** If you write `for i in range(len(x))`, there's almost always a vectorized one-liner.
+- **Mixing up shape `(n,)` and `(n, 1)`.** A 1-D array and a column vector broadcast differently. `(n,) + (n, 1)` silently becomes an `(n, n)` matrix.
+- **Modifying a view.** `y = x[:2]` shares memory with `x`, so changing `y` changes `x`. Use `.copy()` when you need an independent array.
+- **pandas chained assignment** (`df[df.a > 0]["b"] = 1`) may do nothing. Use `df.loc[df.a > 0, "b"] = 1`.
+
+## Practice
+
+<Exercise title="Predict the shape" level="warm-up">
+`A` has shape `(4, 3)` and `b` has shape `(3,)`. What are the shapes of `A + b`, `A.sum(axis=0)` and `A @ b`?
+
+<Answer>
+`A + b` is `(4, 3)`: `b` is broadcast to every row. `A.sum(axis=0)` is `(3,)`: one total per column. `A @ b` is `(4,)`: each row dotted with `b`.
+</Answer>
+</Exercise>
+
+<Exercise title="Vectorize a loop" level="core">
+Rewrite without a loop: `out = []` then `for v in x: out.append(v * v if v > 0 else 0)`.
+
+<Answer>
+`np.where(x > 0, x ** 2, 0)`, or `np.maximum(x, 0) ** 2`. The second works because squaring zero is still zero.
+</Answer>
+</Exercise>
+
+<Exercise title="Standardize features" level="core">
+Given `X` with shape `(n, d)`, write one line that makes every column have mean 0 and standard deviation 1. Why does the broadcasting work?
+
+<Answer>
+`(X - X.mean(axis=0)) / X.std(axis=0)`. The means and standard deviations have shape `(d,)`, which lines up with the last dimension of `(n, d)`, so they are applied to every row.
+</Answer>
+</Exercise>

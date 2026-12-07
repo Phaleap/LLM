@@ -1,0 +1,84 @@
+## Intuition
+
+Neural networks are functions nested inside functions: `loss(softmax(W2 · relu(W1 · x)))`. To train them we need $\partial \text{loss} / \partial W_1$, through all those layers. The **chain rule** says: multiply the local slopes along the path.
+
+If a small change in $x$ makes $u$ change 3× as much, and a small change in $u$ makes $y$ change 2× as much, then a small change in $x$ makes $y$ change $3 \times 2 = 6$ times as much.
+
+## The math
+
+For $y = f(g(x))$, with $u = g(x)$:
+
+$$
+\frac{dy}{dx} = \frac{dy}{du} \cdot \frac{du}{dx}
+$$
+
+When a variable feeds into several paths, **add** the contributions:
+
+$$
+\frac{\partial L}{\partial x} = \sum_{i} \frac{\partial L}{\partial u_i} \frac{\partial u_i}{\partial x}
+$$
+
+## Computational graphs
+
+Write the computation as a graph of simple operations. Then:
+
+1. **Forward pass:** compute every intermediate value, left to right.
+2. **Backward pass:** start with $\partial L / \partial L = 1$, go right to left, and at each node multiply the incoming gradient by the node's *local* derivative.
+
+```
+x=2 ──► u = x² = 4 ──► y = 3u + 1 = 13
+backward:  dy/dy = 1 ─► dy/du = 3 ─► dy/dx = 3 · 2x = 12
+```
+
+That's all **backpropagation** is: the chain rule, applied efficiently by reusing each intermediate gradient. See <T slug="backpropagation">Backpropagation</T>.
+
+## Code
+
+```python
+import math
+
+# y = sigmoid(w * x + b), loss = (y - t)²
+x, t, w, b = 2.0, 1.0, 0.5, 0.0
+
+z = w * x + b                    # forward
+y = 1 / (1 + math.exp(-z))
+L = (y - t) ** 2
+
+dL_dy = 2 * (y - t)              # backward, one local step at a time
+dy_dz = y * (1 - y)
+dL_dz = dL_dy * dy_dz
+dL_dw = dL_dz * x                # dz/dw = x
+dL_db = dL_dz * 1                # dz/db = 1
+```
+
+## Common mistakes
+
+- **Forgetting to sum over branches.** If `x` is used twice, its gradient is the sum of both paths.
+- **Vanishing gradients.** Multiplying many local slopes smaller than 1 (like sigmoid's maximum of 0.25) makes the gradient shrink toward zero in early layers. ReLU and residual connections fix this.
+- **Recomputing instead of reusing.** Backprop is efficient because $\partial L / \partial z$ is computed once and reused by everything upstream.
+
+## Practice
+
+<Exercise title="Nested function" level="warm-up">
+$y = (3x + 1)^2$. Find $dy/dx$ at $x = 1$ using the chain rule.
+
+<Answer>
+Let $u = 3x + 1 = 4$. Then $dy/du = 2u = 8$ and $du/dx = 3$, so $dy/dx = 24$.
+</Answer>
+</Exercise>
+
+<Exercise title="Two paths" level="core">
+$L = a \cdot b$ where $a = x + 1$ and $b = 2x$. Find $dL/dx$ at $x = 3$ using the chain rule with both paths.
+
+<Answer>
+$a = 4$, $b = 6$. Through $a$: $\partial L/\partial a \cdot da/dx = b \cdot 1 = 6$. Through $b$: $\partial L/\partial b \cdot db/dx = a \cdot 2 = 8$. The total is $14$. Check: $L = 2x^2 + 2x$, so $dL/dx = 4x + 2 = 14$. ✓
+</Answer>
+</Exercise>
+
+<Exercise title="Vanishing gradient" level="stretch">
+A gradient flows back through 10 sigmoid layers, and each local derivative is at most 0.25. What's the largest factor the gradient can be multiplied by?
+
+<Answer>
+$0.25^{10} \approx 9.5 \times 10^{-7}$. Early layers barely learn, which is why deep networks moved to ReLU, normalization and residual connections.
+</Answer>
+</Exercise>

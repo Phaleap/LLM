@@ -48,3 +48,29 @@ def attention(X, Wq, Wk, Wv):
 
 - [Attention Is All You Need (Vaswani et al., 2017)](https://arxiv.org/abs/1706.03762)
 - [3Blue1Brown: Attention in transformers, visually explained](https://www.youtube.com/watch?v=eMlx5fFNoYc)
+
+## Practice
+
+<Exercise title="Count the scores" level="warm-up">
+How many attention scores does one head compute for a 4,096-token sequence? How many for 8,192?
+
+<Answer>
+4096² ≈ 16.8M and 8192² ≈ 67.1M (about half as many with the causal mask). Doubling the context quadruples the work.
+</Answer>
+</Exercise>
+
+<Exercise title="Why the mask?" level="core">
+What would go wrong during training if the causal mask were removed?
+
+<Answer>
+Each position could see the next token, which is the answer it's supposed to predict. The model would learn to copy it, get near-zero training loss, and be useless at generation time, when future tokens don't exist yet.
+</Answer>
+</Exercise>
+
+<Exercise title="Why divide by √d?" level="stretch">
+What happens to softmax if the dot products are huge, say scores of ±60, because the vectors are long?
+
+<Answer>
+Softmax saturates: one weight is about 1 and the rest are about 0, so gradients through the other positions vanish and training stalls. Dividing by √d keeps the scores around unit variance.
+</Answer>
+</Exercise>

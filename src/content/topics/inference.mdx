@@ -57,3 +57,29 @@ Decode speed is limited by memory bandwidth, so smaller weights also mean **fast
 <Callout type="tip">
 To make your app feel fast: stream tokens, keep prompts short or cache their prefix, and pick the smallest model that passes your <T slug="evals">evals</T>.
 </Callout>
+
+## Practice
+
+<Exercise title="Memory for weights" level="warm-up">
+How much memory do the weights of a 13B model need in BF16? In 4-bit?
+
+<Answer>
+13e9 · 2 bytes = 26 GB in BF16. 13e9 · 0.5 bytes ≈ 6.5 GB in 4-bit, plus a little overhead.
+</Answer>
+</Exercise>
+
+<Exercise title="KV cache size" level="core">
+L = 32 layers, 8 KV heads, d_head = 128, 32k tokens, BF16. How big is the KV cache for one sequence?
+
+<Answer>
+2 · 32 · 8 · 128 · 32,768 · 2 bytes ≈ 4.3 GB per sequence. Serving 10 users at once needs about 43 GB for the cache alone.
+</Answer>
+</Exercise>
+
+<Exercise title="Make it feel faster" level="stretch">
+Users complain the chatbot "feels slow". Time to first token is 2.5 s and generation runs at 60 tokens/s. What would you change first?
+
+<Answer>
+Time to first token. Stream the output, shorten or cache the prompt prefix (prompt caching), and route easy requests to a smaller model. 60 tokens/s is already faster than people read.
+</Answer>
+</Exercise>

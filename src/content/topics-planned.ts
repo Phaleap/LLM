@@ -18,15 +18,6 @@ const p = (
 
 export const plannedTopics: Topic[] = [
   // ── Foundations ────────────────────────────────────────────────
-  p("foundations", "python-for-ml", "Python, NumPy & pandas", "beginner", "The Python data stack: arrays, vectorized math, and dataframes.", [], ["python", "numpy", "pandas"]),
-  p("foundations", "matrices", "Matrices & Matrix Multiplication", "beginner", "Matrices as transformations, and why every neural network layer is a matrix multiply.", ["vectors-and-dot-products"], ["linear algebra"]),
-  p("foundations", "eigen-and-svd", "Eigenvectors & SVD", "intermediate", "Decomposing a matrix into directions and strengths: the math behind PCA and LoRA.", ["matrices"], ["linear algebra", "svd"]),
-  p("foundations", "derivatives-and-gradients", "Derivatives & Gradients", "beginner", "Rates of change, partial derivatives, and the gradient as the direction of steepest ascent.", [], ["calculus"]),
-  p("foundations", "chain-rule", "The Chain Rule", "beginner", "Differentiating nested functions: the single idea that makes backpropagation work.", ["derivatives-and-gradients"], ["calculus"]),
-  p("foundations", "gradient-descent", "Gradient Descent", "beginner", "Minimizing a loss by repeatedly stepping downhill, and how the learning rate changes everything.", ["derivatives-and-gradients"], ["optimization", "learning rate"]),
-  p("foundations", "probability-basics", "Probability Basics", "beginner", "Random variables, distributions, conditional probability and Bayes' rule.", [], ["probability", "bayes"]),
-  p("foundations", "statistics-basics", "Statistics: Mean, Variance, Sampling", "beginner", "Describing data, sampling error, confidence intervals and hypothesis tests.", ["probability-basics"], ["statistics"]),
-  p("foundations", "information-theory", "Entropy, Cross-Entropy & KL", "intermediate", "Measuring surprise and the distance between distributions: where ML loss functions come from.", ["probability-basics"], ["entropy", "kl divergence"]),
 
   // ── Classical ML ──────────────────────────────────────────────
   p("classical-ml", "what-is-ml", "What Is Machine Learning?", "beginner", "Learning from examples: supervised, unsupervised and reinforcement learning, and when ML is the wrong tool.", [], ["supervised", "unsupervised"]),

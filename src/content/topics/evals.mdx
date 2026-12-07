@@ -66,3 +66,29 @@ Run evals in CI on every prompt change, like unit tests. Log production inputs a
 ## Beyond accuracy
 
 Also track **latency** (p50/p95), **cost per request** (tokens × price), and **failure rate** (timeouts, invalid JSON). A model that's 1% more accurate but 5× more expensive is rarely the right choice.
+
+## Practice
+
+<Exercise title="Pick the grader" level="warm-up">
+Choose a grader for: (a) the extracted invoice total, (b) whether a reply is polite, (c) whether the JSON is valid.
+
+<Answer>
+(a) Exact match in code. (b) LLM-as-judge with a rubric, checked against human labels. (c) A schema validator in code.
+</Answer>
+</Exercise>
+
+<Exercise title="Read the results" level="core">
+The new prompt improves the overall score from 86% to 88%, but Khmer receipts drop from 90% to 70%. Ship it?
+
+<Answer>
+Not as is. A big regression in one important category is hidden inside the average. Track scores per category, fix the Khmer cases, and rerun the evals.
+</Answer>
+</Exercise>
+
+<Exercise title="Grow the dataset" level="stretch">
+Where should new eval cases come from once the feature is in production?
+
+<Answer>
+From real failures: user reports, thumbs-down, low-confidence outputs, and samples of production logs (with permission and PII removed). Every bug becomes a test, so it can never silently come back.
+</Answer>
+</Exercise>

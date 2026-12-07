@@ -54,3 +54,29 @@ Embeddings from different models, or different versions of the same model, are n
 
 - **Embedding whole long documents as one vector.** The meaning gets averaged into mush. Chunk first.
 - **Trusting similarity for exact facts.** Embeddings capture topic well and specifics badly. "Invoice #1042" and "invoice #1043" look almost the same. Combine with keyword search (hybrid search) when exact IDs matter.
+
+## Practice
+
+<Exercise title="What gets embedded?" level="warm-up">
+You're building search over 500 PDF manuals. What do you embed: whole files, pages, or chunks? Why?
+
+<Answer>
+Chunks of a few hundred tokens, split on headings or paragraphs. A whole file averages many topics into one blurry vector. Chunks keep each vector focused on one idea, so retrieval finds the right passage.
+</Answer>
+</Exercise>
+
+<Exercise title="Model upgrade" level="core">
+You switch to a newer embedding model but only embed *new* documents with it. What breaks?
+
+<Answer>
+Every search compares query vectors from the new model with old document vectors from a different vector space, so the similarity scores become meaningless. Re-embed the whole corpus, or keep separate indexes per model version.
+</Answer>
+</Exercise>
+
+<Exercise title="When embeddings fail" level="stretch">
+A user searches "invoice INV-2024-0042". Vector search returns other invoices, but not that one. Why, and what's the fix?
+
+<Answer>
+Embeddings capture topic, and all invoices are about the same topic. Exact identifiers barely change the vector. Add keyword search (BM25 or Postgres full-text) and merge the results: hybrid search.
+</Answer>
+</Exercise>

@@ -32,3 +32,29 @@ Loss falls as a smooth **power law** in model size $N$, data $D$ and compute $C 
 
 - [Kaplan et al., Scaling Laws for Neural Language Models (2020)](https://arxiv.org/abs/2001.08361)
 - [Hoffmann et al., Training Compute-Optimal LLMs, "Chinchilla" (2022)](https://arxiv.org/abs/2203.15556)
+
+## Practice
+
+<Exercise title="Compute budget" level="warm-up">
+Using C ≈ 6·N·D, how many FLOPs does it take to train a 7B model on 2T tokens?
+
+<Answer>
+6 · 7e9 · 2e12 ≈ 8.4e22 FLOPs. At an effective 4e14 FLOP/s per GPU, that's about 2.1e8 GPU-seconds, or roughly 58,000 GPU-hours.
+</Answer>
+</Exercise>
+
+<Exercise title="Chinchilla-optimal" level="core">
+Using about 20 tokens per parameter, how much data does a compute-optimal 3B model need? Why do labs often train far beyond that?
+
+<Answer>
+About 60B tokens. They overtrain because a smaller model trained longer is cheaper to *serve* for its whole lifetime. Inference cost usually dominates training cost.
+</Answer>
+</Exercise>
+
+<Exercise title="Base model behavior" level="stretch">
+You send a base (not instruction-tuned) model: "What is the capital of France?" It replies with "What is the capital of Germany? What is…". Why?
+
+<Answer>
+It continues text in the most likely way, and in the training data, a question is often followed by more quiz questions. Following instructions comes later, from <T slug="fine-tuning">SFT</T> and <T slug="alignment">preference tuning</T>.
+</Answer>
+</Exercise>

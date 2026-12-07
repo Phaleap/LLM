@@ -38,3 +38,29 @@ As an engineer, alignment explains behavior you'll see every day: refusals, a ve
 - [Ouyang et al., InstructGPT (2022)](https://arxiv.org/abs/2203.02155)
 - [Rafailov et al., Direct Preference Optimization (2023)](https://arxiv.org/abs/2305.18290)
 - [Bai et al., Constitutional AI (2022)](https://arxiv.org/abs/2212.08073)
+
+## Practice
+
+<Exercise title="Preference pair" level="warm-up">
+Write a chosen/rejected pair for the prompt "My invoice total looks wrong." What makes the chosen answer better?
+
+<Answer>
+Chosen: asks for the invoice number, explains how totals are calculated, and offers to check. Rejected: "Totals are always correct." The chosen answer is helpful and honest, and it doesn't dismiss the customer.
+</Answer>
+</Exercise>
+
+<Exercise title="Why the KL penalty?" level="core">
+What happens in RLHF if β = 0 (no KL penalty)?
+
+<Answer>
+The model drifts wherever the reward model is easiest to fool, for example very long, flattering or repetitive answers. This is called reward hacking. The KL term keeps it close to the sensible SFT model.
+</Answer>
+</Exercise>
+
+<Exercise title="DPO's signal" level="stretch">
+In the DPO loss, what does the model increase, and relative to what?
+
+<Answer>
+The log-probability ratio of the chosen answer over the rejected one, *relative to the reference model*. It moves toward the preferred answers without needing a separate reward model.
+</Answer>
+</Exercise>

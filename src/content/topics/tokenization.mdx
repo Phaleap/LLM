@@ -49,3 +49,29 @@ When a model fails at something character-level (spelling, reversing strings, co
 
 - [Andrej Karpathy: Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE)
 - [Tiktokenizer](https://tiktokenizer.vercel.app/), which shows how text splits into tokens
+
+## Practice
+
+<Exercise title="Estimate the cost" level="warm-up">
+A 3,000-word English document goes into a model priced at \$0.30 per 1M input tokens. Roughly what does one call cost?
+
+<Answer>
+At about 0.75 words per token, that's ~4,000 tokens, so 4,000 / 1,000,000 · \$0.30 ≈ \$0.0012. Cheap per call, but at 1M calls a day it's \$1,200 a day.
+</Answer>
+</Exercise>
+
+<Exercise title="Run BPE by hand" level="core">
+Corpus: `low low low lower lowest`. Treat characters as the starting tokens. What is the first merge BPE learns, and why?
+
+<Answer>
+`l`+`o` (or `o`+`w`, which ties). Each pair appears 5 times, once in each word, more than any other pair. After `lo` is merged, `lo`+`w` becomes the most frequent pair next.
+</Answer>
+</Exercise>
+
+<Exercise title="Why is Khmer expensive?" level="stretch">
+Why can the same sentence cost 5× more tokens in Khmer than in English? What can you do about it?
+
+<Answer>
+The tokenizer learned its merges mostly from English, so Khmer text falls back to small pieces, sometimes single bytes. To reduce cost: measure the token counts per provider, prefer models with multilingual tokenizers, and keep the instructions in English while the user content stays in Khmer.
+</Answer>
+</Exercise>

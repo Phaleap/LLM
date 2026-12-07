@@ -146,3 +146,14 @@ body {
   border-color: var(--line);
   margin: 2.5em 0;
 }
+
+/* Practice exercises inside articles */
+.prose-ai .exercise + .exercise {
+  margin-top: 0.9em;
+}
+.prose-ai .exercise pre {
+  margin-top: 0.6em;
+}
+.prose-ai details.answer[open] summary {
+  color: var(--fg-muted);
+}

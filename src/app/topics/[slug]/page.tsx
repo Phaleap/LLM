@@ -6,6 +6,8 @@ import { isPlanned, topics } from "@/content/topics";
 import { trackById } from "@/content/tracks";
 import { getNeighbors, getPrereqs, getTopic, getUnlocks, neighborhood } from "@/lib/graph";
 import { RoadmapGraph } from "@/components/roadmap-graph";
+import { ColabCard } from "@/components/colab-card";
+import { hasNotebook } from "@/lib/site";
 
 // Every topic is prerendered at build time. The MDX body is loaded with a
 // dynamic import keyed by slug; the bundler sees the template and includes
@@ -76,7 +78,9 @@ async function TopicContent({ params }: { params: PageProps<"/topics/[slug]">["p
           <div className="prose-ai mt-10">
             <Body />
           </div>
-        ) : (
+        ) : null}
+        {hasNotebook(slug) && <ColabCard slug={slug} />}
+        {Body ? null : (
           <div className="mt-10 rounded-xl border border-dashed border-line p-6">
             <p className="font-semibold">This topic is on the roadmap but not written yet.</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">

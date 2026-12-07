@@ -1,0 +1,86 @@
+## Intuition
+
+Most vectors change direction when you multiply them by a matrix. **Eigenvectors** are the special ones that don't: the matrix only stretches or shrinks them. The stretch factor is the **eigenvalue**. Eigenvectors are the "natural axes" of a transformation.
+
+**SVD** (singular value decomposition) generalizes this to *any* matrix, even a non-square one. Every matrix can be written as: rotate, stretch along the axes, rotate again. The stretch amounts (the **singular values**) tell you which directions carry the most information.
+
+## The math
+
+Eigen-decomposition (square $A$):
+
+$$
+A v = \lambda v
+$$
+
+SVD (any $A \in \mathbb{R}^{m \times n}$):
+
+$$
+A = U \Sigma V^\top
+$$
+
+- $V^\top$: rotates the input into the right coordinate system.
+- $\Sigma$: diagonal; stretches by $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$.
+- $U$: rotates the result into the output space.
+
+**Low-rank approximation:** keep only the top $k$ singular values:
+
+$$
+A \approx U_k \Sigma_k V_k^\top
+$$
+
+By the Eckart–Young theorem, this is the *best possible* rank-$k$ approximation.
+
+## Why ML engineers care
+
+| Where | How SVD shows up |
+|---|---|
+| **PCA** | The principal components are the top right-singular vectors of the centered data. |
+| **LoRA** | Weight *updates* during fine-tuning are approximately low-rank, so you learn $BA$ with a small $r$. See <T slug="fine-tuning">Fine-tuning</T>. |
+| **Compression** | Store $U_k, \Sigma_k, V_k$ instead of $A$: far fewer numbers when $k$ is small. |
+| **Recommenders** | The user × item rating matrix factorizes into user vectors and item vectors. |
+
+## Code
+
+```python
+import numpy as np
+
+A = np.random.randn(100, 50) @ np.random.randn(50, 80)   # a 100×80 matrix
+U, s, Vt = np.linalg.svd(A, full_matrices=False)
+
+k = 10
+A_k = U[:, :k] * s[:k] @ Vt[:k]          # best rank-10 approximation
+err = np.linalg.norm(A - A_k) / np.linalg.norm(A)
+energy = (s[:k]**2).sum() / (s**2).sum() # fraction of "variance" kept
+```
+
+## Common mistakes
+
+- **Applying eigendecomposition to non-square matrices.** Use SVD for those.
+- **Forgetting to center the data before PCA.** Without centering, the first component points at the mean instead of the direction of greatest variance.
+- **Calling `np.linalg.eig` on a symmetric matrix.** Use `np.linalg.eigh`, which is faster and returns real, sorted values.
+
+## Practice
+
+<Exercise title="Spot the eigenvector" level="warm-up">
+For `A = [[3, 0], [0, 1]]`, what are the eigenvectors and eigenvalues? What happens to `[1, 1]`?
+
+<Answer>
+The eigenvectors are `[1, 0]` (λ = 3) and `[0, 1]` (λ = 1). `[1, 1]` becomes `[3, 1]`. Its direction changes, so it is not an eigenvector.
+</Answer>
+</Exercise>
+
+<Exercise title="Compression ratio" level="core">
+A 4096×4096 weight matrix is replaced by a rank-16 factorization `B (4096×16) @ A (16×4096)`. How many numbers are stored now, as a percentage of the original?
+
+<Answer>
+2·4096·16 = 131,072 versus 16,777,216, or about 0.78%. This is exactly the LoRA trade-off.
+</Answer>
+</Exercise>
+
+<Exercise title="Reading singular values" level="stretch">
+The singular values of a matrix are `[50, 48, 0.3, 0.2, 0.1]`. What does that tell you?
+
+<Answer>
+The matrix is effectively rank 2. Almost all of its energy sits in two directions, (50² + 48²) / total ≈ 99.99%, so a rank-2 approximation loses almost nothing.
+</Answer>
+</Exercise>

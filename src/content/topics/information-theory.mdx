@@ -1,0 +1,96 @@
+## Intuition
+
+Information theory measures **surprise**. "The sun rose today" tells you almost nothing. "It snowed in Phnom Penh" tells you a lot. Rare events carry more information.
+
+This matters because the standard training loss for classifiers and LLMs, **cross-entropy**, is literally "how surprised was the model by the right answer?". Training a language model means making it less surprised by real text.
+
+## The math
+
+**Information** of an event with probability $p$, in bits:
+
+$$
+I(x) = -\log_2 p(x)
+$$
+
+A fair coin flip carries 1 bit. A 1-in-1024 event carries 10 bits.
+
+**Entropy** is the average surprise of a distribution, i.e. how unpredictable it is:
+
+$$
+H(p) = -\sum_x p(x) \log p(x)
+$$
+
+**Cross-entropy** is the average surprise when reality follows $p$ but you predicted $q$:
+
+$$
+H(p, q) = -\sum_x p(x) \log q(x)
+$$
+
+For a single true label, $p$ is one-hot, so cross-entropy reduces to $-\log q(\text{correct})$. That's the loss in <T slug="pretraining">Pretraining</T>.
+
+**KL divergence** is the *extra* surprise caused by using $q$ instead of $p$:
+
+$$
+D_{KL}(p \,\|\, q) = \sum_x p(x) \log \frac{p(x)}{q(x)} = H(p, q) - H(p) \ge 0
+$$
+
+## Where it shows up
+
+| Concept | In ML |
+|---|---|
+| Cross-entropy | The classification and LLM training loss |
+| Perplexity $= e^{H}$ | "The model is as unsure as choosing among N options." A common LM metric. |
+| KL divergence | The penalty that keeps RLHF/DPO close to the original model. See <T slug="alignment">Alignment</T>. Also used in VAEs and distillation. |
+| Information gain | How decision trees choose splits. See <T slug="decision-trees">Decision Trees</T>. |
+
+## Code
+
+```python
+import numpy as np
+
+def entropy(p):
+    p = np.asarray(p, float)
+    p = p[p > 0]
+    return -(p * np.log2(p)).sum()
+
+entropy([0.5, 0.5])        # 1.0 bit: maximally unsure between 2 options
+entropy([0.99, 0.01])      # 0.08 bits: almost certain
+entropy([0.25] * 4)        # 2.0 bits
+
+# cross-entropy loss for one prediction (natural log, as in PyTorch)
+probs = np.array([0.7, 0.2, 0.1])
+-np.log(probs[0])          # 0.357 if the true class is 0
+-np.log(probs[2])          # 2.303 if the true class is 2: much more surprised
+```
+
+## Common mistakes
+
+- **Treating KL divergence as a distance.** It's asymmetric: $D_{KL}(p\|q) \neq D_{KL}(q\|p)$.
+- **Taking $\log 0$.** A model that assigns probability exactly 0 to the true answer has infinite loss. Clip probabilities or compute from logits (log-softmax).
+- **Mixing bases.** Bits use $\log_2$. ML frameworks use the natural log (nats). Only the units differ.
+
+## Practice
+
+<Exercise title="Compute entropy" level="warm-up">
+What's the entropy of a fair 8-sided die, in bits?
+
+<Answer>
+$\log_2 8 = 3$ bits: you need 3 yes/no questions to identify the outcome.
+</Answer>
+</Exercise>
+
+<Exercise title="Loss from probabilities" level="core">
+An LLM gives the correct next token probability 0.5 at one position and 0.01 at another. What's the cross-entropy loss (natural log) at each?
+
+<Answer>
+−ln 0.5 ≈ 0.69 and −ln 0.01 ≈ 4.61. Confidently wrong predictions are punished hardest.
+</Answer>
+</Exercise>
+
+<Exercise title="Perplexity" level="stretch">
+A model's average cross-entropy on a test set is 2.0 nats per token. What's its perplexity, and what does it mean?
+
+<Answer>
+e² ≈ 7.4. On average, the model is as uncertain as if it were choosing uniformly among about 7 tokens. Lower is better.
+</Answer>
+</Exercise>
