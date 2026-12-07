@@ -1,0 +1,45 @@
+## Intuition
+
+A modern LLM is a **decoder-only transformer**: a stack of identical blocks that each refine a vector per token. Think of a shared whiteboard for each token, the **residual stream**. Every layer reads the whiteboard, computes something, and **adds** its result back.
+
+## The data flow
+
+```
+token IDs ─► embedding lookup (+ position info) ─► residual stream x
+  repeat L times (e.g. 32–100 layers):
+    x = x + Attention(LayerNorm(x))     # tokens exchange information
+    x = x + MLP(LayerNorm(x))           # each token "thinks" on its own
+LayerNorm ─► unembedding (d → vocab) ─► logits ─► softmax ─► next-token probabilities
+```
+
+| Part | Job |
+|---|---|
+| **Embedding** | Token ID → vector. See <T slug="embeddings">Embeddings</T>. |
+| **Positional encoding** | Attention by itself ignores order. Modern models use **RoPE**, which rotates Q and K by position. |
+| **Attention** | Moves information *between* tokens. See <T slug="attention">Attention</T>. |
+| **MLP** | Two linear layers with a nonlinearity, applied to each token separately. This is where much of the model's factual knowledge seems to be stored. |
+| **Residual connections** | `x + f(x)` keeps gradients flowing through 100 layers and lets each layer make small edits. |
+| **LayerNorm / RMSNorm** | Keeps activations in a stable range. |
+
+## Why this design won
+
+1. **Parallel training:** unlike RNNs, all positions are computed at once, so it fits GPUs perfectly.
+2. **Scales predictably:** add layers, width and data, and the loss falls smoothly. See <T slug="pretraining">Pretraining & Scaling</T>.
+3. **General:** the same block works for text, images, audio and code.
+
+## Sizes, roughly
+
+$$
+\text{params} \approx 12 \cdot L \cdot d^2
+$$
+
+For example, $L = 32$ layers and $d = 4096$ gives about 6.4B parameters, close to a "7B" model. In 16-bit that's about 14 GB just for the weights.
+
+<Callout type="tip">
+"Decoder-only" means the model just predicts the next token, over and over. Chat, code, translation and tool calls are all the same operation with a different prompt.
+</Callout>
+
+## Further reading
+
+- [Karpathy: Let's build GPT from scratch](https://www.youtube.com/watch?v=kCc8FmEb1nY)
+- [The Illustrated Transformer (Jay Alammar)](https://jalammar.github.io/illustrated-transformer/)

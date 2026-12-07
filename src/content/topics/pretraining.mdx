@@ -1,0 +1,34 @@
+## Intuition
+
+Pretraining teaches a <T slug="transformer">transformer</T> one task: **predict the next token**, across trillions of tokens of web text, books and code. To do that well, the model has to absorb grammar, facts, reasoning patterns and coding conventions. The result is a **base model**: very knowledgeable, but it continues text rather than following instructions.
+
+## The objective
+
+For each position, the loss is the negative log-probability the model gave to the actual next token (**cross-entropy**):
+
+$$
+\mathcal{L} = -\frac{1}{N}\sum_{t=1}^{N} \log p_\theta(x_t \mid x_{\lt t})
+$$
+
+If the model gives the correct token probability 1, the loss is 0. If it gives 0.01, the loss is 4.6. Training uses gradient descent to push the loss down across the whole dataset.
+
+## Scaling laws
+
+Loss falls as a smooth **power law** in model size $N$, data $D$ and compute $C \approx 6ND$ FLOPs. The *Chinchilla* result: for a fixed compute budget, train with about **20 tokens per parameter**. Since then, models are often trained far beyond that (100s of tokens per parameter), because smaller models that have been trained longer are cheaper to *serve*.
+
+| Stage | Data | Output |
+|---|---|---|
+| Pretraining | ~10–30T tokens, mostly unlabeled | Base model |
+| <T slug="fine-tuning">SFT</T> | ~10k–1M curated examples | Instruction follower |
+| <T slug="alignment">Preference tuning</T> | Human or AI preference pairs | Helpful, safe assistant |
+
+## What an engineer should take away
+
+- **Knowledge cutoff:** the model knows only what was in its training data. For anything newer or private, use <T slug="rag">RAG</T>.
+- **Data quality dominates:** much of the progress in modern models comes from data filtering and mixing, not new architectures.
+- **You won't pretrain.** A single run costs millions of dollars. Your levers are prompting, retrieval, tools and fine-tuning.
+
+## Further reading
+
+- [Kaplan et al., Scaling Laws for Neural Language Models (2020)](https://arxiv.org/abs/2001.08361)
+- [Hoffmann et al., Training Compute-Optimal LLMs, "Chinchilla" (2022)](https://arxiv.org/abs/2203.15556)

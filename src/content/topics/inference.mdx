@@ -1,0 +1,59 @@
+## The generation loop
+
+An LLM writes **one token at a time**:
+
+```
+tokens = tokenize(prompt)
+loop:
+  logits = model(tokens)[-1]        # scores for the next token only
+  next   = sample(logits)           # temperature, top-p…
+  if next == END: break
+  tokens.append(next)
+```
+
+There are two phases with very different performance:
+
+| Phase | What happens | Bottleneck | Shows up as |
+|---|---|---|---|
+| **Prefill** | The whole prompt is processed in parallel | Compute | Time to first token (TTFT) |
+| **Decode** | One token per step, sequentially | Memory bandwidth | Tokens per second |
+
+## Sampling
+
+- **Greedy:** always pick the top token. Repetitive, but close to deterministic.
+- **Temperature:** sharpen or flatten the distribution. See <T slug="softmax-and-probability">Softmax</T>.
+- **Top-k / top-p (nucleus):** sample only from the $k$ best tokens, or the smallest set whose probability adds up to $p$. This cuts off the unlikely tail of bad tokens.
+
+For extraction and classification use a low temperature. For brainstorming, a higher one.
+
+## KV cache
+
+Without caching, step $t$ recomputes keys and values for all $t$ previous tokens. Since past K and V never change, they're **stored**, so each new step only computes its own. The cost is memory:
+
+$$
+\text{KV bytes} = 2 \cdot L \cdot n_{\text{kv-heads}} \cdot d_{\text{head}} \cdot \text{seq\_len} \cdot \text{bytes}
+$$
+
+For long contexts the KV cache can be larger than the model weights. That's why providers charge more for long contexts, and why **prompt caching** (reusing the KV cache for a shared prompt prefix) gives big discounts.
+
+## Quantization
+
+Store weights in fewer bits:
+
+| Precision | 7B model size | Quality |
+|---|---|---|
+| FP16 / BF16 | ~14 GB | Reference |
+| INT8 | ~7 GB | Nearly identical |
+| 4-bit (GPTQ, AWQ, GGUF Q4) | ~4 GB | Small drop, usually fine |
+
+Decode speed is limited by memory bandwidth, so smaller weights also mean **faster** generation.
+
+## Other speed tricks
+
+- **Speculative decoding:** a small draft model proposes several tokens and the big model checks them in one pass.
+- **Continuous batching** (vLLM, TGI): serve many users on one GPU by adding and removing sequences on every step.
+- **Paged attention:** manage KV cache memory like OS virtual memory pages.
+
+<Callout type="tip">
+To make your app feel fast: stream tokens, keep prompts short or cache their prefix, and pick the smallest model that passes your <T slug="evals">evals</T>.
+</Callout>

@@ -1,0 +1,52 @@
+## Intuition
+
+A model's last layer gives one raw score per possible answer. These scores are called **logits**. They can be any real number: `[2.0, 1.0, -0.5]`. To use them as probabilities, we need numbers that are all positive and add up to 1. **Softmax** does exactly that, while keeping the order: the highest score still gets the highest probability.
+
+## The math
+
+$$
+\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+The exponential makes every value positive and exaggerates the gaps: a logit 2 points higher becomes about $e^2 \approx 7.4\times$ more likely. Dividing by the sum makes everything add up to 1.
+
+**Temperature** $T$ divides the logits before softmax:
+
+$$
+p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}
+$$
+
+- $T \to 0$: almost all the probability goes to the top answer (close to greedy decoding).
+- $T = 1$: the model's own distribution.
+- $T \gt 1$: the distribution gets flatter, so outputs are more random and more "creative".
+
+## Code
+
+```ts
+function softmax(logits: number[], T = 1): number[] {
+  const scaled = logits.map((z) => z / T);
+  const max = Math.max(...scaled);              // subtract max for numerical stability
+  const exps = scaled.map((z) => Math.exp(z - max));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  return exps.map((e) => e / sum);
+}
+
+softmax([2, 1, -0.5]);       // [0.69, 0.25, 0.06]
+softmax([2, 1, -0.5], 0.3);  // [0.96, 0.04, 0.00]  sharper
+softmax([2, 1, -0.5], 3);    // [0.47, 0.34, 0.20]  flatter
+```
+
+<Callout type="warning">
+Without subtracting the max, `Math.exp(1000)` overflows to `Infinity` and the result becomes `NaN`. Every real implementation uses this trick.
+</Callout>
+
+## Where you'll see it
+
+- **Next-token prediction:** softmax over the whole vocabulary (about 100k tokens) at every step. See <T slug="inference">Inference</T>.
+- **Attention weights:** softmax over query–key scores. See <T slug="attention">Attention</T>.
+- **Classifiers:** softmax over the classes.
+
+## Common mistakes
+
+- **Reading softmax outputs as calibrated confidence.** A probability of 0.95 does not mean the model is right 95% of the time.
+- **Setting temperature 0 and expecting fully identical outputs.** It gets much closer, but batching and floating-point effects can still change the result between runs.

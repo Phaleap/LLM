@@ -1,0 +1,68 @@
+## Intuition
+
+Changing a prompt, model or retrieval setting always helps some inputs and breaks others. **Evals** are automated tests for AI behavior. They turn "it seems better" into "accuracy went from 82% to 91%, and these 3 cases regressed".
+
+Without evals you can't safely change prompts, switch to a cheaper model, or fine-tune.
+
+## The three parts
+
+```
+dataset (inputs + expected outputs or rubric)
+   ─► run your system on every input
+   ─► grade each output ─► aggregate score + list of failures
+```
+
+### 1. Dataset
+
+Start with **20–50 real examples**, especially the ones that failed in production. Include easy cases, edge cases (blurry receipts, Khmer text, non-invoices) and adversarial ones. Grow it every time a bug is reported.
+
+### 2. Graders, from cheapest to most flexible
+
+| Grader | Use when | Example |
+|---|---|---|
+| **Exact / code check** | There's one right answer | `output.total === 45000` |
+| **Schema / rule check** | Shape and invariants | Valid JSON, `subtotal + tax === total` |
+| **Similarity** | Wording can vary | Embedding similarity to a reference answer |
+| **LLM-as-judge** | Open-ended quality | "Score 1–5: is the answer supported by the sources?" |
+| **Human review** | Calibrating the other graders | Spot-check 20 outputs weekly |
+
+### 3. Aggregate and compare
+
+Track the score **per category**, not just overall. A 2% overall gain can hide a 30% drop on Khmer receipts.
+
+## Code
+
+```ts
+type Case = { name: string; input: string; expect: Partial<Invoice> };
+
+const cases: Case[] = [
+  { name: "riel receipt", input: "Lucky Mart 12/03/2026 Total 45,000៛",
+    expect: { currency: "KHR", total: 45000 } },
+  { name: "not an invoice", input: "Meeting moved to 3pm",
+    expect: { isInvoice: false } },
+];
+
+let passed = 0;
+for (const c of cases) {
+  const out = await extract(c.input);
+  const fails = Object.entries(c.expect).filter(([k, v]) => out[k as keyof Invoice] !== v);
+  if (fails.length === 0) passed++;
+  else console.log(`✗ ${c.name}:`, fails.map(([k, v]) => `${k} expected ${v}, got ${out[k as keyof Invoice]}`));
+}
+console.log(`${passed}/${cases.length} passed`);
+```
+
+## LLM-as-judge done right
+
+- Give the judge a **specific rubric** with examples of each score, not "is this good?".
+- Ask for **reasoning before the score**.
+- Watch for biases: judges favor longer answers, the first option shown, and their own model family.
+- **Validate the judge** against about 50 human-labeled examples before trusting it.
+
+<Callout type="tip">
+Run evals in CI on every prompt change, like unit tests. Log production inputs and outputs, then turn the bad ones into new eval cases. That loop is how AI features get better over time.
+</Callout>
+
+## Beyond accuracy
+
+Also track **latency** (p50/p95), **cost per request** (tokens × price), and **failure rate** (timeouts, invalid JSON). A model that's 1% more accurate but 5× more expensive is rarely the right choice.

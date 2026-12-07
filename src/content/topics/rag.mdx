@@ -1,0 +1,71 @@
+## Intuition
+
+An LLM doesn't know your company's documents, and its knowledge stops at its training cutoff. **RAG** fixes this without retraining: when a question comes in, **retrieve** the most relevant passages from your data and **put them in the prompt**. The model answers from evidence instead of from memory.
+
+## Architecture
+
+```
+INGEST (offline, on every document change)
+  documents ─► clean ─► chunk ─► embed ─► store (vector + text + metadata)
+
+QUERY (online, per request)
+  question ─► embed ─► nearest-neighbor search (top-k) ─► [rerank]
+           ─► prompt = instructions + retrieved chunks + question
+           ─► LLM ─► answer with citations
+```
+
+These are two separate pipelines with different lifecycles. Ingestion is a batch or background job. Querying is in the request path and sensitive to latency.
+
+## Code (PostgreSQL + pgvector)
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE chunks (
+  id        bigserial PRIMARY KEY,
+  doc_id    text NOT NULL,
+  content   text NOT NULL,
+  embedding vector(768) NOT NULL
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+```
+
+```ts
+async function answer(question: string) {
+  const [q] = await embed([question]);                       // see Embeddings
+  const { rows } = await db.query(
+    `SELECT doc_id, content FROM chunks
+     ORDER BY embedding <=> $1::vector LIMIT 5`,              // <=> = cosine distance
+    [JSON.stringify(q)],
+  );
+  const context = rows.map((r, i) => `[${i + 1}] (${r.doc_id})\n${r.content}`).join("\n\n");
+  return generate(`
+Answer using ONLY the sources below. Cite them like [1].
+If the sources don't contain the answer, say "I don't know".
+
+<sources>
+${context}
+</sources>
+
+Question: ${question}`);
+}
+```
+
+## The decisions that decide quality
+
+| Knob | Guidance |
+|---|---|
+| **Chunk size** | 200–800 tokens with some overlap. Too small loses context; too large dilutes the embedding. Split on structure (headings, paragraphs), not every N characters. |
+| **Top-k** | 3–10. More chunks raise recall but add noise and cost. |
+| **Hybrid search** | Combine vector search with keyword search (BM25 / Postgres full-text) for names, IDs and codes. |
+| **Reranking** | Retrieve about 30 cheaply, then let a cross-encoder or LLM pick the best 5. Often the biggest quality gain available. |
+| **Metadata filters** | Filter by tenant, date or document type *before* the similarity search, which is also a security boundary. |
+
+<Callout type="warning">
+Most "the LLM hallucinated" bugs in RAG are really **retrieval bugs**: the right chunk was never in the prompt. Evaluate retrieval separately ("is the right chunk in the top-k?") from generation ("did it answer correctly from the chunks?"). See <T slug="evals">Evals</T>.
+</Callout>
+
+## Common mistakes
+
+- **No "I don't know" path**, so the model fills the gaps from memory.
+- **Mixing tenants in one index without filters**, which leaks one customer's data to another.
+- **Forgetting re-ingestion** when documents change or are deleted.

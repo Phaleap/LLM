@@ -1,0 +1,47 @@
+## Intuition
+
+A **vector** is a list of numbers where each position means something. A house could be `[bedrooms, area, age]`. In AI, the positions usually have no human name: a model learns them. An <T slug="embeddings">embedding</T> of the word "cat" might be 768 numbers that together encode "animal, small, pet, furry…".
+
+What matters is that **direction carries meaning**. Two vectors that point the same way describe similar things.
+
+## The math
+
+The **dot product** multiplies matching positions and adds them up:
+
+$$
+a \cdot b = \sum_{i=1}^{n} a_i b_i = \|a\|\,\|b\|\cos\theta
+$$
+
+The second form shows why it measures similarity. It is large when the vectors point the same way ($\theta \approx 0$), zero when they are unrelated (perpendicular), and negative when they point in opposite directions.
+
+**Cosine similarity** removes the effect of length so that only direction counts:
+
+$$
+\cos\theta = \frac{a \cdot b}{\|a\|\,\|b\|}
+$$
+
+<Callout type="tip">
+Almost every "find similar things" system (semantic search, RAG, recommendations) is a dot product or cosine similarity between vectors. Attention is also dot products, between queries and keys.
+</Callout>
+
+## Code
+
+```ts
+const dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0);
+const norm = (a: number[]) => Math.sqrt(dot(a, a));
+const cosine = (a: number[], b: number[]) => dot(a, b) / (norm(a) * norm(b));
+
+cosine([1, 2, 3], [2, 4, 6]);   // 1    → same direction
+cosine([1, 0], [0, 1]);         // 0    → unrelated
+cosine([1, 1], [-1, -1]);       // -1   → opposite
+```
+
+## Common mistakes
+
+- **Comparing raw dot products across vectors of different lengths.** A long vector wins every comparison. Normalize the vectors first, or use cosine similarity.
+- **Comparing embeddings from different models.** Their dimensions mean different things, so the similarity scores are meaningless.
+- **Expecting high-dimensional space to behave like 3D.** In 768 dimensions, most random vectors are almost perpendicular to each other. That's why even a small cosine similarity like 0.3 can be meaningful.
+
+## Further reading
+
+- [3Blue1Brown: Essence of Linear Algebra](https://www.3blue1brown.com/topics/linear-algebra), the best visual introduction to vectors.

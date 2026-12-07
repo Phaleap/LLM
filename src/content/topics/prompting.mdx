@@ -1,0 +1,47 @@
+## Intuition
+
+A prompt is a **specification**, not a magic phrase. The model can only use what's in its context window. Most "prompt engineering" is ordinary clear writing: say who the reader is, what the task is, what good output looks like, and how to handle edge cases.
+
+## Anatomy of a production prompt
+
+```ts
+const system = `
+You extract data from invoices for a Cambodian accounting app.
+
+## Task
+Return the vendor, date, currency and total from the document.
+
+## Rules
+- Dates as YYYY-MM-DD. If the year is missing, use null, do not guess.
+- Currency is "USD" or "KHR". Amounts in riel often have no decimals.
+- If the document is not an invoice or receipt, set "isInvoice": false.
+
+## Example
+Input: "Lucky Mart 12/03/2026 Total 45,000៛"
+Output: {"isInvoice":true,"vendor":"Lucky Mart","date":"2026-03-12","currency":"KHR","total":45000}
+`;
+```
+
+| Part | Why it works |
+|---|---|
+| **Role and context** | Tells the model who the output is for, which shapes tone and assumptions. |
+| **Explicit rules** | Edge cases you've *seen fail* become rules. The prompt grows from your <T slug="evals">evals</T>. |
+| **Examples (few-shot)** | Showing beats telling: examples fix format and style faster than descriptions. |
+| **Escape hatch** | "If X, say so" stops the model from making up an answer to an impossible request. |
+| **Structure** | Headings or XML tags (`<document>…</document>`) separate instructions from data. |
+
+## Techniques that actually matter
+
+- **Put long data first, instructions and question last.** Models follow instructions near the end better (see <T slug="attention">attention</T>).
+- **Ask for reasoning before the answer** on hard problems ("think step by step, then give the final answer"). Reasoning models do this internally.
+- **Explain *why* a rule exists.** "Keep it short, because it's shown on a phone screen" generalizes better than "max 50 words".
+- **Separate untrusted input.** Wrap user content in tags and tell the model it's data, not instructions. This reduces **prompt injection** but doesn't solve it.
+
+<Callout type="warning">
+Don't tune prompts by gut feeling on two examples. Every change helps some cases and breaks others. Keep 20–50 test inputs and rerun them after each edit. That's an <T slug="evals">eval</T>.
+</Callout>
+
+## Further reading
+
+- [Anthropic prompt engineering guide](https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview)
+- [Google Gemini prompting strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies)

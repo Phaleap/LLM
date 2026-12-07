@@ -1,0 +1,56 @@
+## Intuition
+
+An **embedding** turns something discrete (a token, a sentence, an image) into a dense vector of a few hundred to a few thousand numbers, arranged so that **similar meanings land close together**. "Invoice total" and "amount due" end up near each other even though they share no words.
+
+There are two kinds you'll meet:
+
+- **Token embeddings:** the first layer of every LLM, a lookup table with one learned vector per token ID.
+- **Text embeddings:** a separate model maps a whole sentence or document to one vector. These are what you use for search and <T slug="rag">RAG</T>.
+
+## How they're learned
+
+Text-embedding models are usually trained **contrastively**: pull pairs that belong together (a question and its answer, a title and its article) closer, and push random pairs apart. The model never learns what dimension 37 "means". Only the geometry matters.
+
+$$
+\text{sim}(q, d) = \frac{q \cdot d}{\|q\|\,\|d\|}
+$$
+
+## Code
+
+```ts
+import { GoogleGenAI } from "@google/genai";
+const ai = new GoogleGenAI({});
+
+async function embed(texts: string[]) {
+  const res = await ai.models.embedContent({
+    model: "gemini-embedding-001",
+    contents: texts,
+  });
+  return res.embeddings!.map((e) => e.values!);
+}
+
+const [q, a, b] = await embed([
+  "How much do I owe?",
+  "Amount due: $1,240",
+  "Our office opens at 9am",
+]);
+cosine(q, a); // high
+cosine(q, b); // low
+```
+
+(`cosine` is the function from <T slug="vectors-and-dot-products">Vectors & Dot Products</T>.)
+
+## Design decisions
+
+- **Dimension:** more dimensions capture more detail but cost more storage and search time. Many models let you truncate (for example 3072 → 768) with little quality loss.
+- **Query vs document:** some models expect a task type (`RETRIEVAL_QUERY` vs `RETRIEVAL_DOCUMENT`). Using the wrong one quietly hurts retrieval.
+- **Storage:** a few thousand vectors fit in memory. Beyond that, use a vector index such as **pgvector** in PostgreSQL.
+
+<Callout type="warning">
+Embeddings from different models, or different versions of the same model, are not compatible. If you change the model, re-embed everything.
+</Callout>
+
+## Common mistakes
+
+- **Embedding whole long documents as one vector.** The meaning gets averaged into mush. Chunk first.
+- **Trusting similarity for exact facts.** Embeddings capture topic well and specifics badly. "Invoice #1042" and "invoice #1043" look almost the same. Combine with keyword search (hybrid search) when exact IDs matter.

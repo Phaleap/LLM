@@ -1,0 +1,78 @@
+## Intuition
+
+An LLM can only produce text. **Tool calling** lets it *ask* your code to do things: query a database, call an API, send an email. You describe each tool with a name, description and parameter schema. The model replies with a structured call like `getInvoice({ id: "1042" })`. **Your** code runs it and sends back the result.
+
+An **agent** is that in a loop: the model keeps choosing tools until it decides the task is done.
+
+## The agent loop
+
+```
+messages = [system, user]
+loop (max N steps):
+  reply = LLM(messages, tools)
+  if reply has no tool calls: return reply.text        # done
+  for each call in reply.toolCalls:
+     result = run(call.name, validate(call.args))      # YOUR code executes
+     messages.push(call, result)
+```
+
+The model never executes anything. It only proposes calls. That boundary is where you put validation, permissions and logging.
+
+## Code (Gemini function calling)
+
+```ts
+import { GoogleGenAI, Type, type Content } from "@google/genai";
+const ai = new GoogleGenAI({});
+
+const tools = {
+  getInvoice: async ({ id }: { id: string }) => db.invoices.find(id),
+  listOverdue: async () => db.invoices.overdue(),
+};
+
+const declarations = [
+  { name: "getInvoice", description: "Fetch one invoice by its ID.",
+    parameters: { type: Type.OBJECT, properties: { id: { type: Type.STRING } }, required: ["id"] } },
+  { name: "listOverdue", description: "List all invoices past their due date.",
+    parameters: { type: Type.OBJECT, properties: {} } },
+];
+
+export async function runAgent(question: string) {
+  const history: Content[] = [{ role: "user", parts: [{ text: question }] }];
+  for (let step = 0; step < 6; step++) {                        // hard step limit
+    const res = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: history,
+      config: { tools: [{ functionDeclarations: declarations }] },
+    });
+    const calls = res.functionCalls ?? [];
+    if (calls.length === 0) return res.text;                    // final answer
+    history.push(res.candidates![0].content!);
+    for (const call of calls) {
+      const fn = tools[call.name as keyof typeof tools];
+      const output = fn ? await fn(call.args as never) : { error: "unknown tool" };
+      history.push({ role: "user", parts: [{ functionResponse: { name: call.name, response: { output } } }] });
+    }
+  }
+  throw new Error("Agent exceeded step limit");
+}
+```
+
+## Design principles
+
+- **Tool descriptions are prompts.** The model chooses tools from their names and descriptions alone. Write them like docs for a new teammate.
+- **Few, well-scoped tools** beat many overlapping ones.
+- **Return errors as data** (`{ error: "invoice not found" }`) so the model can recover, instead of throwing and ending the run.
+- **Read vs write:** let read-only tools run freely. Require confirmation for anything that sends, pays or deletes.
+- **Bound the loop:** a step limit, a token budget and a timeout. Agents that get stuck burn money.
+
+## Workflow or agent?
+
+If you can draw the steps as a fixed flowchart, write a **workflow** (code calls the LLM at fixed points). That's cheaper, faster and testable. Use an **agent** only when the path really depends on what the model finds.
+
+## MCP
+
+The **Model Context Protocol** standardizes how tools and data sources are exposed to LLM apps. You write a tool server once, and any MCP-compatible client (IDEs, chat apps, your own agent) can use it.
+
+<Callout type="warning">
+Text a tool returns (web pages, emails, documents) can contain instructions written by an attacker. This is **prompt injection**. Never let tool output alone authorize a sensitive action.
+</Callout>

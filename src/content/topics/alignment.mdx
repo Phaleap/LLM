@@ -1,0 +1,40 @@
+## Intuition
+
+After <T slug="fine-tuning">SFT</T>, a model follows instructions, but it only learned to *imitate* good answers. **Preference tuning** teaches it to *prefer* better answers. People (or a strong AI judge) compare two responses, pick the better one, and the model is trained to move toward the chosen answer and away from the rejected one.
+
+That's where "helpful, honest, harmless" behavior comes from: refusing dangerous requests, admitting uncertainty, and not rambling.
+
+## RLHF (the classic pipeline)
+
+1. **Collect comparisons:** for a prompt, sample two answers and let a human pick the better one.
+2. **Train a reward model** $r_\phi(x, y)$ to score answers so the preferred one scores higher.
+3. **Optimize the LLM with RL (PPO)** to maximize reward, with a KL penalty so it doesn't drift too far from the SFT model and learn to game the reward model:
+
+$$
+\max_\theta \; \mathbb{E}\big[r_\phi(x, y)\big] - \beta\, \mathrm{KL}\big(\pi_\theta \,\|\, \pi_{\text{SFT}}\big)
+$$
+
+## DPO (the simpler alternative)
+
+**Direct Preference Optimization** shows that the same objective can be optimized with a classification-style loss directly on (chosen $y_w$, rejected $y_l$) pairs. There's no reward model and no RL loop:
+
+$$
+\mathcal{L}_{\text{DPO}} = -\log \sigma\!\left(\beta \log\frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \log\frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}\right)
+$$
+
+It's cheaper and more stable, so it's widely used in open models.
+
+## Beyond human labels
+
+- **RLAIF / Constitutional AI:** an AI judges responses against a written set of principles, which scales far beyond human labeling.
+- **RL with verifiable rewards:** for math and code, the reward is "did the answer check out / did the tests pass". This is how modern *reasoning* models learn long chains of thought.
+
+<Callout type="note">
+As an engineer, alignment explains behavior you'll see every day: refusals, a verbose "helpful" style, and sycophancy (agreeing with the user too readily). Your system prompt works *on top of* these trained preferences, not instead of them.
+</Callout>
+
+## Further reading
+
+- [Ouyang et al., InstructGPT (2022)](https://arxiv.org/abs/2203.02155)
+- [Rafailov et al., Direct Preference Optimization (2023)](https://arxiv.org/abs/2305.18290)
+- [Bai et al., Constitutional AI (2022)](https://arxiv.org/abs/2212.08073)

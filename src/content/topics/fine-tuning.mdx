@@ -1,0 +1,48 @@
+## Intuition
+
+A <T slug="pretraining">base model</T> knows a lot but doesn't behave how you want. **Supervised fine-tuning (SFT)** continues training on a smaller set of (prompt, ideal response) pairs. The model learns a *format, style or behavior*. It's much less good at learning new facts.
+
+## SFT in one line
+
+It's the same cross-entropy loss as pretraining, but computed **only on the response tokens**:
+
+$$
+\mathcal{L}_{\text{SFT}} = -\sum_{t \in \text{response}} \log p_\theta(y_t \mid \text{prompt}, y_{\lt t})
+$$
+
+## LoRA: cheap fine-tuning
+
+Updating all 7B weights needs the memory for weights, gradients and optimizer state, often 4× the model size or more. **LoRA** freezes the original weight matrix $W$ and learns a low-rank update:
+
+$$
+W' = W + \frac{\alpha}{r} BA, \qquad B \in \mathbb{R}^{d \times r},\; A \in \mathbb{R}^{r \times d},\; r \ll d
+$$
+
+With $d = 4096$ and $r = 16$, each adapted matrix trains about 131k parameters instead of 16.8M, roughly 0.8%. **QLoRA** also stores the frozen base in 4-bit, so a 7B model can be fine-tuned on a single consumer GPU.
+
+```python
+from peft import LoraConfig, get_peft_model
+
+config = LoraConfig(r=16, lora_alpha=32, target_modules=["q_proj", "v_proj"], lora_dropout=0.05)
+model = get_peft_model(base_model, config)
+model.print_trainable_parameters()  # trainable: ~0.1–1% of total
+```
+
+## When to fine-tune, and when not to
+
+| Goal | Best tool |
+|---|---|
+| Use private or fresh facts | <T slug="rag">RAG</T>, not fine-tuning |
+| Consistent output format | Try <T slug="structured-output">structured output</T> first |
+| Specific tone or domain style | Fine-tuning works well |
+| Cheaper or faster model for a narrow task | Fine-tune a small model on a big model's outputs (distillation) |
+| Better instruction-following overall | Prompting + examples first |
+
+<Callout type="warning">
+Fine-tune only after you have an <T slug="evals">eval set</T>. Without one you can't tell whether the fine-tuned model is better or just different, and fine-tuning can make the model forget general skills ("catastrophic forgetting").
+</Callout>
+
+## Further reading
+
+- [Hu et al., LoRA (2021)](https://arxiv.org/abs/2106.09685)
+- [Hugging Face PEFT docs](https://huggingface.co/docs/peft)

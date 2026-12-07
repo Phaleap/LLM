@@ -1,0 +1,51 @@
+## Intuition
+
+LLMs don't read characters or words. They read **tokens**: chunks of text mapped to integer IDs. "unbelievable" might become `["un", "believ", "able"]`, then `[403, 11923, 481]`. The model only ever sees and produces these integers.
+
+Why not whole words? A word vocabulary can't handle typos, new words or code. Why not single characters? Sequences would be very long, which makes training and inference expensive. Subword tokens sit in between: common words are one token, and rare words split into reusable pieces.
+
+## How BPE works
+
+**Byte-Pair Encoding** builds the vocabulary from data:
+
+1. Start with the 256 possible bytes as the first tokens.
+2. Count every adjacent pair of tokens in a large training corpus.
+3. Merge the most frequent pair into a new token (for example `t` + `h` → `th`).
+4. Repeat until the vocabulary reaches the target size (often 50k–200k tokens).
+
+To encode new text, apply the learned merges in the same order. Because everything starts from bytes, **any** string can be tokenized, including emoji, Khmer script or binary junk.
+
+## Code
+
+```ts
+// Rough rule of thumb for English with modern tokenizers:
+// ~4 characters or ~0.75 words per token.
+const estimateTokens = (text: string) => Math.ceil(text.length / 4);
+
+// For real counts, use the provider's API. With Gemini:
+import { GoogleGenAI } from "@google/genai";
+const ai = new GoogleGenAI({});
+const { totalTokens } = await ai.models.countTokens({
+  model: "gemini-2.5-flash",
+  contents: "How many tokens is this sentence?",
+});
+```
+
+## Why tokens matter in practice
+
+| Effect | Why |
+|---|---|
+| **Cost** | APIs charge per input token and per output token. |
+| **Context window** | Limits like "1M tokens" are counted in tokens, not characters. |
+| **Non-English text costs more** | Tokenizers are trained mostly on English, so Khmer or Thai can take 3–10× more tokens for the same meaning. |
+| **Odd bugs** | Counting letters ("how many r's in strawberry") is hard because the model sees `straw` + `berry`, not individual letters. |
+| **Numbers** | `1234567` can split into irregular chunks, which makes arithmetic unreliable. |
+
+<Callout type="tip">
+When a model fails at something character-level (spelling, reversing strings, counting), think about how it tokenized the input.
+</Callout>
+
+## Further reading
+
+- [Andrej Karpathy: Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE)
+- [Tiktokenizer](https://tiktokenizer.vercel.app/), which shows how text splits into tokens

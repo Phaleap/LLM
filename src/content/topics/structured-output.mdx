@@ -1,0 +1,63 @@
+## Intuition
+
+Code can't read a paragraph. It needs `{"total": 45000}`. **Structured output** is the set of techniques that turn a model's free text into data your program can trust:
+
+1. **Constrain:** give the API a JSON Schema, and the decoder can only produce tokens that keep the output valid.
+2. **Validate:** parse it with a runtime schema (Zod) anyway.
+3. **Recover:** on failure, retry with the error message, or fail loudly.
+
+## Code (Gemini + Zod)
+
+```ts
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
+
+const Invoice = z.object({
+  isInvoice: z.boolean(),
+  vendor: z.string().nullable(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  currency: z.enum(["USD", "KHR"]).nullable(),
+  total: z.number().nonnegative().nullable(),
+});
+type Invoice = z.infer<typeof Invoice>;
+
+const ai = new GoogleGenAI({});
+
+export async function extract(text: string, attempts = 2): Promise<Invoice> {
+  let lastError = "";
+  for (let i = 0; i < attempts; i++) {
+    const res = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+      contents: lastError ? `${text}\n\nPrevious output was invalid: ${lastError}` : text,
+      config: {
+        temperature: 0,
+        responseMimeType: "application/json",
+        responseJsonSchema: z.toJSONSchema(Invoice),   // constrain
+      },
+    });
+    const parsed = Invoice.safeParse(JSON.parse(res.text ?? "null")); // validate
+    if (parsed.success) return parsed.data;
+    lastError = parsed.error.message;                  // recover
+  }
+  throw new Error(`Extraction failed: ${lastError}`);
+}
+```
+
+## The data flow
+
+```
+raw text ─► prompt + JSON Schema ─► constrained decoding ─► JSON string
+        ─► JSON.parse ─► Zod.safeParse ─┬─ ok ──► typed Invoice
+                                        └─ fail ─► retry with error / throw
+```
+
+## Design notes
+
+- **One schema, two jobs:** the Zod schema is the source of truth. The JSON Schema sent to the model is *generated* from it, so they can't drift apart.
+- **`nullable` beats "guess":** give the model a legal way to say "not present". Otherwise it makes up values to satisfy a required field.
+- **Schemas constrain shape, not truth.** `total: 45000` can be perfectly valid JSON and still be the wrong number. Correctness needs <T slug="evals">evals</T>.
+- **Business rules belong in code:** check `subtotal + tax === total` after parsing. Don't trust the model to do arithmetic.
+
+<Callout type="tip">
+Structured output is also how <T slug="tool-calling-and-agents">tool calling</T> works under the hood: a tool call is just JSON that matches the tool's parameter schema.
+</Callout>
